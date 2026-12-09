@@ -1,0 +1,66 @@
+{
+  "cutoff_ts_utc": "2026-10-18T14:00:00Z",
+  "baskets": [
+    {
+      "schema_version": "v3",
+      "basket_id": "BSK-OUT-201",
+      "kiln_pit_id": "pit-east-01",
+      "cultivar": "rougui",
+      "roast_stage": "zhonghuo",
+      "roast_ts_utc": "2026-10-18T13:58:00Z",
+      "charcoal_bed_temp_c": -999.0,
+      "leaf_moisture_pct": 5.7,
+      "moisture_loss_rate_pct_per_hr": 1.9,
+      "flue_humidity_pct": 32.8,
+      "ash_blanket_cm": 3.5,
+      "roast_duration_min": 95.0,
+      "is_padding": false
+    },
+    {
+      "schema_version": "v3",
+      "basket_id": "BSK-OUT-202",
+      "kiln_pit_id": "pit-cold-new-99",
+      "cultivar": "laocong",
+      "roast_stage": "dunhuo",
+      "roast_ts_utc": "2026-10-18T13:59:00Z",
+      "charcoal_bed_temp_c": null,
+      "leaf_moisture_pct": 5.0,
+      "moisture_loss_rate_pct_per_hr": 0.9,
+      "flue_humidity_pct": 31.2,
+      "ash_blanket_cm": 5.5,
+      "roast_duration_min": 180.0,
+      "is_padding": false
+    },
+    {
+      "schema_version": "v3",
+      "basket_id": "BSK-OOD-203",
+      "kiln_pit_id": "pit-south-03",
+      "cultivar": "qidan",
+      "roast_stage": "zuhuo",
+      "roast_ts_utc": "2026-10-18T13:59:30Z",
+      "charcoal_bed_temp_c": 445.0,
+      "leaf_moisture_pct": 1.1,
+      "moisture_loss_rate_pct_per_hr": 8.9,
+      "flue_humidity_pct": 98.0,
+      "ash_blanket_cm": 0.6,
+      "roast_duration_min": 360.0,
+      "is_padding": false
+    },
+    {
+      "schema_version": "v3",
+      "basket_id": "PAD-SLOT-000",
+      "kiln_pit_id": "pit-pad",
+      "cultivar": "rougui",
+      "roast_stage": "wenhuo",
+      "roast_ts_utc": "2026-10-18T13:59:30Z",
+      "charcoal_bed_temp_c": 100.0,
+      "leaf_moisture_pct": 8.0,
+      "moisture_loss_rate_pct_per_hr": 1.0,
+      "flue_humidity_pct": 40.0,
+      "ash_blanket_cm": 4.0,
+      "roast_duration_min": 30.0,
+      "is_padding": true
+    }
+  ],
+  "cup_tastings": []
+}

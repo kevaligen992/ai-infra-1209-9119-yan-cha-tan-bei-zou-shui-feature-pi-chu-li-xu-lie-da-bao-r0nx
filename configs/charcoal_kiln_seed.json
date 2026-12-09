@@ -1,0 +1,44 @@
+{
+  "cultivar_baselines": {
+    "rougui": {
+      "wenhuo": {"charcoal_bed_temp_c": 108.0, "leaf_moisture_pct": 8.2, "flue_humidity_pct": 42.0},
+      "zhonghuo": {"charcoal_bed_temp_c": 124.0, "leaf_moisture_pct": 5.6, "flue_humidity_pct": 33.0},
+      "zuhuo": {"charcoal_bed_temp_c": 138.0, "leaf_moisture_pct": 4.1, "flue_humidity_pct": 26.0},
+      "dunhuo": {"charcoal_bed_temp_c": 96.0, "leaf_moisture_pct": 4.5, "flue_humidity_pct": 29.0}
+    },
+    "shuixian": {
+      "wenhuo": {"charcoal_bed_temp_c": 104.0, "leaf_moisture_pct": 8.8, "flue_humidity_pct": 45.0},
+      "zhonghuo": {"charcoal_bed_temp_c": 119.0, "leaf_moisture_pct": 6.0, "flue_humidity_pct": 35.0},
+      "zuhuo": {"charcoal_bed_temp_c": 132.0, "leaf_moisture_pct": 4.4, "flue_humidity_pct": 28.0},
+      "dunhuo": {"charcoal_bed_temp_c": 92.0, "leaf_moisture_pct": 4.8, "flue_humidity_pct": 30.0}
+    },
+    "dahongpao": {
+      "wenhuo": {"charcoal_bed_temp_c": 106.0, "leaf_moisture_pct": 8.5, "flue_humidity_pct": 44.0},
+      "zhonghuo": {"charcoal_bed_temp_c": 121.0, "leaf_moisture_pct": 5.8, "flue_humidity_pct": 34.0},
+      "zuhuo": {"charcoal_bed_temp_c": 135.0, "leaf_moisture_pct": 4.2, "flue_humidity_pct": 27.0},
+      "dunhuo": {"charcoal_bed_temp_c": 94.0, "leaf_moisture_pct": 4.6, "flue_humidity_pct": 29.5}
+    },
+    "laocong": {
+      "wenhuo": {"charcoal_bed_temp_c": 102.0, "leaf_moisture_pct": 9.1, "flue_humidity_pct": 46.0},
+      "zhonghuo": {"charcoal_bed_temp_c": 116.0, "leaf_moisture_pct": 6.2, "flue_humidity_pct": 36.0},
+      "zuhuo": {"charcoal_bed_temp_c": 129.0, "leaf_moisture_pct": 4.5, "flue_humidity_pct": 28.5},
+      "dunhuo": {"charcoal_bed_temp_c": 90.0, "leaf_moisture_pct": 5.0, "flue_humidity_pct": 31.0}
+    },
+    "qidan": {
+      "wenhuo": {"charcoal_bed_temp_c": 107.0, "leaf_moisture_pct": 8.4, "flue_humidity_pct": 43.0},
+      "zhonghuo": {"charcoal_bed_temp_c": 122.0, "leaf_moisture_pct": 5.7, "flue_humidity_pct": 33.5},
+      "zuhuo": {"charcoal_bed_temp_c": 136.0, "leaf_moisture_pct": 4.3, "flue_humidity_pct": 27.5},
+      "dunhuo": {"charcoal_bed_temp_c": 95.0, "leaf_moisture_pct": 4.7, "flue_humidity_pct": 29.0}
+    }
+  },
+  "default_baseline": {
+    "charcoal_bed_temp_c": 115.0,
+    "leaf_moisture_pct": 6.0,
+    "flue_humidity_pct": 35.0
+  },
+  "kiln_history_seed": {
+    "pit-east-01": [121.5, 123.0, 124.2, 122.8],
+    "pit-west-02": [107.4, 108.1, 106.9],
+    "pit-south-03": [134.0, 135.2, 133.5]
+  }
+}

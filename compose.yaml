@@ -1,0 +1,17 @@
+services:
+  tea-roast-feats:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "22119:8000"
+    environment:
+      TEA_ROAST_DB_PATH: /app/data/tea_roast_feats.sqlite
+      TEA_ROAST_POLICY_PATH: /app/configs/oolong_roast_policy.json
+      TEA_ROAST_SEED_PATH: /app/configs/charcoal_kiln_seed.json
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

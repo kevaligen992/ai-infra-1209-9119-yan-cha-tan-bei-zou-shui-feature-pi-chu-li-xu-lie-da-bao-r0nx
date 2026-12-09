@@ -1,0 +1,73 @@
+{
+  "cutoff_ts_utc": "2026-10-18T10:30:00Z",
+  "baskets": [
+    {
+      "schema_version": "v1",
+      "basket_id": "BSK-RG-101",
+      "kiln_pit_id": "pit-east-01",
+      "cultivar": "rougui",
+      "roast_stage": "zhonghuo",
+      "roast_ts_utc": "2026-10-18T10:15:00Z",
+      "bed_temp_c": 123.6,
+      "moisture_ratio": 0.056,
+      "initial_moisture_pct": 9.8,
+      "flue_humidity_pct": 33.2,
+      "ash_depth_mm": 38.0,
+      "roast_seconds": 5400,
+      "is_padding": false
+    },
+    {
+      "schema_version": "v2",
+      "basket_id": "BSK-SX-102",
+      "kiln_pit_id": "pit-west-02",
+      "cultivar": "shuixian",
+      "roast_stage": "wenhuo",
+      "roast_ts_utc": "2026-10-18T10:20:00Z",
+      "kiln_temp_c": 107.8,
+      "leaf_water_pct": 8.7,
+      "initial_moisture_pct": 11.4,
+      "flue_humidity_pct": 44.5,
+      "ash_cover_cm": 4.2,
+      "elapsed_min": 75.0,
+      "is_padding": false
+    },
+    {
+      "schema_version": "v3",
+      "basket_id": "BSK-DHP-103",
+      "kiln_pit_id": "pit-south-03",
+      "cultivar": "dahongpao",
+      "roast_stage": "zuhuo",
+      "roast_ts_utc": "2026-10-18T10:25:00Z",
+      "charcoal_bed_temp_c": 135.4,
+      "leaf_moisture_pct": 4.2,
+      "moisture_loss_rate_pct_per_hr": 2.4,
+      "flue_humidity_pct": 27.1,
+      "ash_blanket_cm": 3.1,
+      "roast_duration_min": 120.0,
+      "is_padding": false
+    }
+  ],
+  "cup_tastings": [
+    {
+      "basket_id": "BSK-RG-101",
+      "tasting_ts_utc": "2026-10-18T10:05:00Z",
+      "scorched_note_score": 0.08,
+      "aroma_grade": "floral_cinnamon",
+      "reviewer": "master_lin"
+    },
+    {
+      "basket_id": "BSK-RG-101",
+      "tasting_ts_utc": "2026-10-18T12:40:00Z",
+      "scorched_note_score": 0.91,
+      "aroma_grade": "heavy_char",
+      "reviewer": "master_chen"
+    },
+    {
+      "basket_id": "BSK-DHP-103",
+      "tasting_ts_utc": "2026-10-18T11:15:00Z",
+      "scorched_note_score": 0.86,
+      "aroma_grade": "burnt_edge",
+      "reviewer": "master_lin"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tea-roast-feats"
+version = "0.1.0"
+description = "Wuyi rock oolong charcoal-roast recommendation feature compatibility and probe fallback engine"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

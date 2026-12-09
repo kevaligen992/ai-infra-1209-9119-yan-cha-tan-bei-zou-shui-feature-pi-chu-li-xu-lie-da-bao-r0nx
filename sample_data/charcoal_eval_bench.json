@@ -1,0 +1,18 @@
+{
+  "feature_name": "charcoal_bed_temp_c",
+  "bin_edges": [80.0, 100.0, 120.0, 140.0, 160.0],
+  "reference_values": [95.0, 104.0, 108.0, 112.0, 118.0, 121.0, 124.0, 127.0, 132.0, 136.0],
+  "current_values": [106.0, 111.0, 119.0, 125.0, 129.0, 134.0, 138.0, 145.0, 151.0, 154.0],
+  "probe_tiers": [
+    "LIVE_PROBE",
+    "LIVE_PROBE",
+    "KILN_ROLLING_MEDIAN",
+    "CULTIVAR_BASELINE",
+    "LIVE_PROBE",
+    "LIVE_PROBE",
+    "KILN_ROLLING_MEDIAN",
+    "LIVE_PROBE"
+  ],
+  "ood_predictions": [false, false, false, true, false, false, true, false],
+  "ood_labels": [false, false, false, true, false, false, false, false]
+}

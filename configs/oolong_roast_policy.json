@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "schema_generation": "v3",
+  "description": "Default Wuyi rock oolong charcoal roast feature contract and threshold policy",
+  "probe_bounds": {
+    "temp_min_c": 20.0,
+    "temp_max_c": 450.0,
+    "moisture_min_pct": 1.0,
+    "moisture_max_pct": 65.0,
+    "humidity_min_pct": 5.0,
+    "humidity_max_pct": 99.0,
+    "probe_stale_sec": 300,
+    "rolling_window_size": 5,
+    "rolling_min_samples": 2
+  },
+  "welford_config": {
+    "eps": 1e-8,
+    "clip_z": 8.0
+  },
+  "pack_ood_config": {
+    "temperature": 1.25,
+    "energy_threshold": -0.35,
+    "norm_sq_threshold": 28.0,
+    "norm_penalty_weight": 0.12
+  },
+  "drift_eval_config": {
+    "psi_warn_threshold": 0.1,
+    "psi_alert_threshold": 0.25,
+    "missing_rate_alert": 0.3,
+    "bucket_eps": 0.0001
+  }
+}
