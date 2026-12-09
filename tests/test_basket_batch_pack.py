@@ -61,6 +61,38 @@ class TestBasketBatchPack(unittest.TestCase):
         self.assertTrue(cmp_res["batch_invariant"])
         self.assertLess(cmp_res["max_abs_diff"], 1e-6)
 
+    def test_fused_lean_scorer_matches_legacy_scorer_bit_for_bit(self) -> None:
+        z_fields = (
+            "charcoal_bed_temp_c",
+            "leaf_moisture_pct",
+            "flue_humidity_pct",
+            "moisture_loss_rate_pct_per_hr",
+            "ash_blanket_cm",
+            "roast_duration_min",
+        )
+        items: list[dict] = [
+            {"basket_id": "PAD-0", "is_padding": True},
+        ]
+        for idx in range(40):
+            items.append(
+                {
+                    "basket_id": f"BSK-FUSED-{idx}",
+                    "cultivar": ("rougui", "shuixian", "dahongpao", "laocong", "qidan")[idx % 5],
+                    "roast_stage": ("wenhuo", "zhonghuo", "zuhuo", "dunhuo")[idx % 4],
+                    "historical_scorched_score": (idx % 7) / 10.0,
+                    "charcoal_bed_temp_c": 95.0 + idx * 4.5,
+                    "leaf_moisture_pct": 2.0 + (idx % 9) * 0.7,
+                    "probe_tier": (None, "KILN_ROLLING_MEDIAN", "CULTIVAR_BASELINE")[idx % 3],
+                    "z_features": {name: ((idx % 11) - 5) * 0.37 for name in z_fields},
+                }
+            )
+        legacy_tuple, la, lp, lo = self.packer.score_items_lean(items, fused=False)
+        fused_tuple, fa, fp, fo = self.packer.score_items_lean(items, fused=True)
+        self.assertEqual((la, lp, lo), (fa, fp, fo))
+        self.assertEqual(len(legacy_tuple), len(fused_tuple))
+        for legacy_score, fused_score in zip(legacy_tuple, fused_tuple):
+            self.assertEqual(legacy_score, fused_score)
+
     def test_helmholtz_ood_rejection(self) -> None:
         ood_item = {
             "basket_id": "BSK-OOD-99",

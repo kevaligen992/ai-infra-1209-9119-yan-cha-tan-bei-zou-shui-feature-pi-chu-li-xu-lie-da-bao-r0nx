@@ -74,6 +74,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval = sub.add_parser("eval-drift", help="Evaluate offline PSI drift and probe missingness")
     p_eval.add_argument("--input", required=True, help="Evaluation JSON input path")
 
+    p_frame = sub.add_parser(
+        "frame-stream",
+        help="Assemble a frame from an out-of-order stream and print the canonical result",
+    )
+    p_frame.add_argument("--input", required=True, help="Input stream JSON file (same shape as assemble)")
+    p_frame.add_argument("--stream-id", default="cli-frame-stream")
+    p_frame.add_argument("--request-id", default="cli-frame-request")
+    p_frame.add_argument("--chunk-size", type=int, default=1, help="Baskets per out-of-order chunk")
+
     sub.add_parser("vault-status", help="Inspect active contract version and config hash")
     return parser
 
@@ -122,6 +131,23 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "eval-drift":
             payload = _read_json(args.input)
             result = pipeline.evaluate_drift(payload)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            return 0
+        if args.command == "frame-stream":
+            payload = _read_json(args.input)
+            pipeline.open_frame_stream(
+                stream_id=args.stream_id,
+                request_id=args.request_id,
+                cutoff_ts_utc=payload.get("cutoff_ts_utc"),
+                cup_tastings=payload.get("cup_tastings"),
+            )
+            rows = list(payload.get("baskets") or [])
+            for idx in range(0, len(rows), max(1, args.chunk_size)):
+                pipeline.ingest_frame_chunk(
+                    args.stream_id,
+                    {"baskets": rows[idx : idx + max(1, args.chunk_size)]},
+                )
+            result = pipeline.seal_frame_stream(args.stream_id, args.request_id)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             return 0
         if args.command == "vault-status":

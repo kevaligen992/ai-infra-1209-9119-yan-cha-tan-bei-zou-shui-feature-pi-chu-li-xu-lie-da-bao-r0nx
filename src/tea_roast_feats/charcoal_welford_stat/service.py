@@ -126,6 +126,70 @@ class CharcoalWelfordStatService:
             self.fit_stream(records)
         return [self.transform_record(rec) for rec in records]
 
+    def fit_and_emit_z_maps(
+        self,
+        records: list[dict[str, Any]],
+        fit_on_batch: bool = True,
+    ) -> list[dict[str, float]]:
+        """Two-pass lean streaming path returning only the z-feature maps.
+
+        Numerically identical to :meth:`fit_and_transform_batch` — same Welford
+        update order, same final moments, same ``sqrt(var + eps)`` and clipping
+        evaluated against the fully-fitted accumulator — but skips the per-record
+        :class:`StandardizedRoastVector` allocation and the redundant raw-feature
+        copy the frame assembler never consumes.
+        """
+        fields = self.feature_fields
+        moments = self._moments
+        if fit_on_batch:
+            # Inline the fit_stream accumulation to avoid a per-field method
+            # call and a second dictionary lookup per record; update order and
+            # Welford arithmetic are identical to update_feature.
+            for rec in records:
+                if rec.get("is_padding"):
+                    continue
+                for field_name in fields:
+                    raw = rec.get(field_name)
+                    if raw is None:
+                        continue
+                    val = float(raw)
+                    if not math.isfinite(val):
+                        continue
+                    acc = moments[field_name]
+                    acc.count += 1
+                    delta = val - acc.mean
+                    acc.mean += delta / float(acc.count)
+                    delta2 = val - acc.mean
+                    acc.m2 = max(0.0, acc.m2 + delta * delta2)
+        eps = self.config.eps
+        clip_z = self.config.clip_z
+        # The fully-fitted per-field denominator is identical for every record,
+        # so compute it once per field instead of recomputing sqrt on each row
+        # (6 sqrt calls total rather than 6 per record). Same formula as
+        # standardize_value -> RunningWelfordMoments.std(eps).
+        field_denom: dict[str, float] = {}
+        field_mean: dict[str, float] = {}
+        field_count: dict[str, int] = {}
+        for name in fields:
+            acc = moments[name]
+            field_denom[name] = math.sqrt(max(0.0, acc.m2 / float(acc.count)) + eps)
+            field_mean[name] = acc.mean
+            field_count[name] = acc.count
+        z_maps: list[dict[str, float]] = []
+        for record in records:
+            if record.get("is_padding"):
+                z_maps.append({name: 0.0 for name in fields})
+                continue
+            z_map: dict[str, float] = {}
+            for name in fields:
+                if field_count[name] == 0:
+                    z_map[name] = 0.0
+                    continue
+                raw_z = (float(record.get(name, 0.0)) - field_mean[name]) / field_denom[name]
+                z_map[name] = max(-clip_z, min(clip_z, raw_z))
+            z_maps.append(z_map)
+        return z_maps
+
     def sensitivity_check(self, field_name: str, value: float, delta: float = 1e-4) -> dict[str, float]:
         """Verify finite local derivative dz/dx even under constant-feature or 1e5 offset."""
         z_a, _ = self.standardize_value(field_name, value)

@@ -13,6 +13,7 @@ from tea_roast_feats.charcoal_welford_stat import CharcoalWelfordStatService, We
 from tea_roast_feats.oolong_schema_bridge import OolongSchemaBridgeService
 from tea_roast_feats.probe_outage_mux import ProbeBoundsConfig, ProbeOutageMuxService
 from tea_roast_feats.roast_feat_audit import RoastFeatAuditService
+from tea_roast_feats.roast_frame_stream import RoastFrameStreamService
 from tea_roast_feats.roast_stream_guard import RoastStreamGuardService
 from tea_roast_feats.teahouse_feat_vault import TeahouseFeatVaultService
 from tea_roast_feats.teahouse_wal_store import TeahouseWalStore, utc_now_iso
@@ -41,6 +42,7 @@ class RoastFeaturePipeline:
         self.batch_pack = BasketBatchPackService()
         self.audit_service = RoastFeatAuditService(store=self.store)
         self.drift_eval = CharcoalDriftEvalService()
+        self.frame_stream = RoastFrameStreamService(pipeline=self)
         self.vault = TeahouseFeatVaultService(
             store=self.store,
             schema_bridge=self.schema_bridge,
@@ -187,6 +189,44 @@ class RoastFeaturePipeline:
                 "prev_hash": audit_entry.prev_hash,
             },
         }
+
+    def open_frame_stream(
+        self,
+        stream_id: str,
+        request_id: str,
+        cutoff_ts_utc: str | None = None,
+        pad_to_size: int | None = None,
+        fit_welford: bool = True,
+        cup_tastings: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        return self.frame_stream.open_stream(
+            stream_id=stream_id,
+            request_id=request_id,
+            cutoff_ts_utc=cutoff_ts_utc,
+            pad_to_size=pad_to_size,
+            fit_welford=fit_welford,
+            cup_tastings=cup_tastings,
+        ).to_dict()
+
+    def ingest_frame_chunk(self, stream_id: str, chunk: dict[str, Any]) -> dict[str, Any]:
+        return self.frame_stream.ingest_chunk(stream_id, chunk).to_dict()
+
+    def seal_frame_stream(self, stream_id: str, request_id: str) -> dict[str, Any]:
+        return self.frame_stream.seal_stream(stream_id, request_id).to_dict()
+
+    def withdraw_frame_probe(
+        self,
+        stream_id: str,
+        reading_id: str,
+        reason: str = "PROBE_READING_WITHDRAWN",
+    ) -> dict[str, Any]:
+        return self.frame_stream.withdraw_probe_reading(stream_id, reading_id, reason).to_dict()
+
+    def get_frame_status(self, stream_id: str) -> dict[str, Any]:
+        return self.frame_stream.get_status(stream_id).to_dict()
+
+    def get_frame_advice(self, stream_id: str) -> list[dict[str, Any]]:
+        return [rec.to_dict() for rec in self.frame_stream.get_advice(stream_id)]
 
     def publish_policy(
         self,

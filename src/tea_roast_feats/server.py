@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 from tea_roast_feats.oolong_schema_bridge import SchemaCycleError, UnsupportedSchemaError
 from tea_roast_feats.pipeline import RoastFeaturePipeline
 from tea_roast_feats.roast_feat_audit import AuditTamperError
+from tea_roast_feats.roast_frame_stream import FrameStreamError, FrameStreamSealedError
 from tea_roast_feats.roast_stream_guard import TastingLeakageError
 from tea_roast_feats.teahouse_wal_store import OptimisticVersionConflictError, TargetContractNotFoundError
 
@@ -23,6 +25,11 @@ ROUTE_CATALOG: tuple[dict[str, str], ...] = (
     {"method": "POST", "path": "/api/v1/roast/vault/publish", "summary": "Publish contract version via optimistic lock"},
     {"method": "POST", "path": "/api/v1/roast/vault/rollback", "summary": "Rollback contract version via optimistic lock"},
     {"method": "POST", "path": "/api/v1/roast/features/assemble", "summary": "Assemble causal, bridged, fallback-muxed batch"},
+    {"method": "POST", "path": "/api/v1/roast/frames/open", "summary": "Open an out-of-order streaming frame assembly bound to a request id"},
+    {"method": "POST", "path": "/api/v1/roast/frames/ingest", "summary": "Ingest one out-of-order chunk (padding and duplicates tolerated)"},
+    {"method": "POST", "path": "/api/v1/roast/frames/seal", "summary": "Seal the single idempotent canonical frame for a request id"},
+    {"method": "POST", "path": "/api/v1/roast/frames/withdraw", "summary": "Withdraw a probe reading and void only dependent advice"},
+    {"method": "GET", "path": "/api/v1/roast/frames/status", "summary": "Read stream lifecycle and ACTIVE/VOID advice availability"},
     {"method": "POST", "path": "/api/v1/roast/audit/verify", "summary": "Verify SHA-256 provenance hash chain"},
     {"method": "POST", "path": "/api/v1/roast/audit/export", "summary": "Verify and atomically export JSON audit snapshot"},
     {"method": "POST", "path": "/api/v1/roast/eval/drift", "summary": "Run offline PSI drift, missingness, and OOD eval"},
@@ -70,18 +77,35 @@ class RoastRequestHandler(BaseHTTPRequestHandler):
         return data
 
     def do_GET(self) -> None:  # noqa: N802
-        path = self.path.split("?", 1)[0]
-        if path == "/healthz":
-            self._send_json(HTTPStatus.OK, self.server.pipeline.status_summary())
-            return
-        if path == "/routes":
-            self._send_json(HTTPStatus.OK, {"routes": list(ROUTE_CATALOG)})
-            return
-        if path == "/api/v1/roast/vault/active":
-            snap = self.server.pipeline.vault.get_active_snapshot()
-            self._send_json(HTTPStatus.OK, snap.to_dict())
-            return
-        self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown GET route: {path}"})
+        path, _, query = self.path.partition("?")
+        try:
+            if path == "/healthz":
+                self._send_json(HTTPStatus.OK, self.server.pipeline.status_summary())
+                return
+            if path == "/routes":
+                self._send_json(HTTPStatus.OK, {"routes": list(ROUTE_CATALOG)})
+                return
+            if path == "/api/v1/roast/vault/active":
+                snap = self.server.pipeline.vault.get_active_snapshot()
+                self._send_json(HTTPStatus.OK, snap.to_dict())
+                return
+            if path == "/api/v1/roast/frames/status":
+                params = urllib.parse.parse_qs(query)
+                stream_ids = params.get("stream_id", [])
+                if not stream_ids or not stream_ids[0].strip():
+                    raise ValueError("stream_id query parameter is required")
+                status = self.server.pipeline.get_frame_status(stream_ids[0].strip())
+                self._send_json(HTTPStatus.OK, status)
+                return
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown GET route: {path}"})
+        except FrameStreamError as exc:
+            status = HTTPStatus.NOT_FOUND if str(exc).startswith("unknown frame stream") else HTTPStatus.BAD_REQUEST
+            self._send_json(
+                status,
+                {"error_code": "FRAME_STREAM_INVALID", "error": str(exc)},
+            )
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error_code": "INVALID_REQUEST", "error": str(exc)})
 
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
@@ -117,6 +141,54 @@ class RoastRequestHandler(BaseHTTPRequestHandler):
                     cutoff_ts_utc=body.get("cutoff_ts_utc"),
                     pad_to_size=int(body["pad_to_size"]) if body.get("pad_to_size") is not None else None,
                     fit_welford=bool(body.get("fit_welford", True)),
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/v1/roast/frames/open":
+                for required in ("stream_id", "request_id"):
+                    if not str(body.get(required, "")).strip():
+                        raise ValueError(f"{required} is required")
+                result = self.server.pipeline.open_frame_stream(
+                    stream_id=str(body["stream_id"]).strip(),
+                    request_id=str(body["request_id"]).strip(),
+                    cutoff_ts_utc=body.get("cutoff_ts_utc"),
+                    pad_to_size=int(body["pad_to_size"]) if body.get("pad_to_size") is not None else None,
+                    fit_welford=bool(body.get("fit_welford", True)),
+                    cup_tastings=list(body.get("cup_tastings") or []),
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/v1/roast/frames/ingest":
+                if not str(body.get("stream_id", "")).strip():
+                    raise ValueError("stream_id is required")
+                result = self.server.pipeline.ingest_frame_chunk(
+                    stream_id=str(body["stream_id"]).strip(),
+                    chunk=body,
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/v1/roast/frames/seal":
+                for required in ("stream_id", "request_id"):
+                    if not str(body.get(required, "")).strip():
+                        raise ValueError(f"{required} is required")
+                result = self.server.pipeline.seal_frame_stream(
+                    stream_id=str(body["stream_id"]).strip(),
+                    request_id=str(body["request_id"]).strip(),
+                )
+                self._send_json(HTTPStatus.OK, result)
+                return
+
+            if path == "/api/v1/roast/frames/withdraw":
+                for required in ("stream_id", "probe_reading_id"):
+                    if not str(body.get(required, "")).strip():
+                        raise ValueError(f"{required} is required")
+                result = self.server.pipeline.withdraw_frame_probe(
+                    stream_id=str(body["stream_id"]).strip(),
+                    reading_id=str(body["probe_reading_id"]).strip(),
+                    reason=str(body.get("reason", "PROBE_READING_WITHDRAWN")),
                 )
                 self._send_json(HTTPStatus.OK, result)
                 return
@@ -158,6 +230,17 @@ class RoastRequestHandler(BaseHTTPRequestHandler):
             )
         except TargetContractNotFoundError as exc:
             self._send_json(HTTPStatus.NOT_FOUND, {"error_code": "TARGET_VERSION_NOT_FOUND", "error": str(exc)})
+        except FrameStreamSealedError as exc:
+            self._send_json(
+                HTTPStatus.CONFLICT,
+                {"error_code": "FRAME_STREAM_SEALED", "error": str(exc)},
+            )
+        except FrameStreamError as exc:
+            status = HTTPStatus.NOT_FOUND if str(exc).startswith("unknown frame stream") else HTTPStatus.BAD_REQUEST
+            self._send_json(
+                status,
+                {"error_code": "FRAME_STREAM_INVALID", "error": str(exc)},
+            )
         except (SchemaCycleError, UnsupportedSchemaError, TastingLeakageError, ValueError, json.JSONDecodeError) as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error_code": "INVALID_REQUEST", "error": str(exc)})
 
